@@ -78,7 +78,11 @@ enum {
 };
 void elk_key(int key, bool down);       /* from any task */
 void elk_break(bool down);              /* the BREAK key: the 6502's reset */
-bool elk_type(const char *text);        /* \n is RETURN; false while still typing */
+/* Type text (\n is RETURN) after what's still being typed; false if it
+ * didn't all fit (1024 characters waiting at most)
+ */
+bool elk_type(const char *text);
+bool elk_typing(void);                  /* a key of typed text still to come */
 
 /* ---- Sound ---- */
 void elk_audio_enable(bool on);

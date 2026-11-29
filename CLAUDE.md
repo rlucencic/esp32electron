@@ -55,7 +55,8 @@ bash -c '. ~/.espressif/tools/activate_idf_v5.5.6.sh >/dev/null 2>&1; idf.py bui
 
 Console commands (`main/main.c`): `k <n>` tap matrix key n (`electron.h`'s
 `ELK_KEY_*`: column * 4 + row; 6 RETURN, 3 SPACE, 52 ESCAPE), `K <n> 0|1`,
-`T <text>` (`\n` RETURN; a key every 6 frames; the console takes lines of
+`T <text>` (`\n` RETURN; a key every 6 frames, after what's still being
+typed; the console takes lines of
 about 128 characters: longer ones are cut, so type programs a line at a
 time), `B` BREAK, `W` rewind tape.
 

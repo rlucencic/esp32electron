@@ -23,8 +23,13 @@ typedef struct {
 } typed_t;
 
 static uint8_t s_typed[14];             /* typed keys down, the emulation task's */
-static char s_text[256];
-static int s_pos, s_len, s_wait;
+/* The text to type: elk_type() adds at s_in, the emulation types from
+ * s_out (counts that run on); s_wait: frames left of the key at s_out
+ */
+#define TEXT_MAX        1024            /* power of two */
+static char s_text[TEXT_MAX];
+static uint32_t s_in, s_out;
+static int s_wait;
 
 /* Every character the keys make, as the MOS reads them */
 static bool for_char(char ch, typed_t *t)
@@ -112,25 +117,30 @@ void elk_key(int key, bool down)
 
 bool elk_type(const char *text)
 {
-    if (s_pos < s_len) {
-        return false;                   /* still typing the last one */
+    uint32_t in = s_in;
+    for (; *text && in - __atomic_load_n(&s_out, __ATOMIC_ACQUIRE) < TEXT_MAX; text++) {
+        s_text[in++ % TEXT_MAX] = *text;
     }
-    size_t n = strlen(text);
-    if (n >= sizeof(s_text)) {
-        n = sizeof(s_text) - 1;
-    }
-    s_len = 0;
-    memcpy(s_text, text, n);
-    s_pos = 0;
-    s_wait = 0;
-    s_len = n;
-    return true;
+    __atomic_store_n(&s_in, in, __ATOMIC_RELEASE);
+    return *text == 0;
+}
+
+bool elk_typing(void)
+{
+    return __atomic_load_n(&s_in, __ATOMIC_ACQUIRE) != __atomic_load_n(&s_out, __ATOMIC_ACQUIRE);
+}
+
+/* A character done: the next */
+static void next_char(void)
+{
+    __atomic_store_n(&s_out, s_out + 1, __ATOMIC_RELEASE);
 }
 
 /* Once a frame, in the emulation task */
 void elk_keyboard_frame(void)
 {
-    if (s_pos >= s_len) {
+    uint32_t in = __atomic_load_n(&s_in, __ATOMIC_ACQUIRE);
+    if (s_out == in) {
         return;
     }
     if (s_wait == HOLD_FRAMES) {
@@ -139,15 +149,15 @@ void elk_keyboard_frame(void)
     if (s_wait > 0) {
         s_wait--;
         if (s_wait == 0) {
-            s_pos++;
+            next_char();
         }
         return;
     }
     typed_t t = { 0 };                  /* (set by for_char(); GCC 15 can't tell) */
-    while (s_pos < s_len && !for_char(s_text[s_pos], &t)) {
-        s_pos++;                        /* nothing types it */
+    while (s_out != in && !for_char(s_text[s_out % TEXT_MAX], &t)) {
+        next_char();                    /* nothing types it */
     }
-    if (s_pos >= s_len) {
+    if (s_out == in) {
         return;
     }
     set_bit(s_typed, t.key, true);
