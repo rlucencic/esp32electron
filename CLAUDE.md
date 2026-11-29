@@ -10,8 +10,10 @@ CLAUDE.md, "To do" (the Electron's entry). **What's next: `TODO.md`**.
 The board side (tasks, LCD, touch, SD, WiFi, BLE, setup screen, web page,
 console) and the 6502 core (`m6502`) are the shared library in
 `../esp32emu`; its CLAUDE.md has the runtime and the board-level lessons.
-Changes there need all its projects built. An SDL desktop sibling
-(`sdlelectron`) is planned: keep `components/electron` platform independent.
+Changes there need all its projects built. The SDL desktop sibling
+(`../sdlelectron`, on `../sdlemu`) compiles `components/electron` too:
+keep it platform independent, and build it there (the Pi's GCC 15 warns
+where the boards' 14 doesn't).
 
 The machine is our own (MIT), written from Acorn's documentation (the
 Electron Advanced User Guide, the service manual, the Plus 3 guide) and the

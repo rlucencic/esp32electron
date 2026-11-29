@@ -143,7 +143,7 @@ void elk_keyboard_frame(void)
         }
         return;
     }
-    typed_t t;
+    typed_t t = { 0 };                  /* (set by for_char(); GCC 15 can't tell) */
     while (s_pos < s_len && !for_char(s_text[s_pos], &t)) {
         s_pos++;                        /* nothing types it */
     }
