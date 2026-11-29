@@ -512,6 +512,7 @@ static const emu_machine_t machine = {
     .every_second = every_second,
     .console_info = console_info,
     .console_command = console_command,
+    .typing = elk_typing,
 };
 
 void app_main(void)
