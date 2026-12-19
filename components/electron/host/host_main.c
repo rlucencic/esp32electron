@@ -27,6 +27,8 @@
  *   ELK_ZP=<addr>           with the registers, 16 bytes of zero page from there
  *   ELK_WATCH=<addr>[:<frame>]  a CPU write to addr: the instructions before
  *   ELK_DASM=<addr>:<count> disassemble there (ROM page 10: BASIC) and exit
+ *   ELK_DEBUG=<port>        serve the debugger (esp32emu's docs/debugger.md) on
+ *                           127.0.0.1:<port> and run in real time
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +36,7 @@
 #include <strings.h>
 #include "electron.h"
 #include "elk_internal.h"
+#include "emudbg.h"
 #include "m6502.h"
 
 static uint32_t s_frame;
@@ -288,6 +291,7 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    emudbg_host_run("ELK_DEBUG", elk_run_frame, 50);
     int log_every = getenv("ELK_LOG") ? atoi(getenv("ELK_LOG")) : 0;
     int shots = getenv("ELK_SHOTS") ? atoi(getenv("ELK_SHOTS")) : 0;
     FILE *wav = getenv("ELK_WAV") ? fopen(getenv("ELK_WAV"), "wb") : NULL;

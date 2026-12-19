@@ -101,6 +101,9 @@ core this one shares with the Commodores and the Atari.
 - ACP 1770 DFS with writable 40- and 80-track `.ssd` and `.dsd` images.
   The media browser can create formatted disks. Trimmed archive images
   expand as the guest writes new sectors.
+- A debugger for the 6502 (breakpoints, steps, memory in every screen mode)
+  for the [VS Code extension](https://github.com/rlucencic/esp32emu-vscode),
+  on TCP port 6502.
 
 The original software test pass covered cassette, floppy and cartridge
 titles, including games and applications that save and reopen data.

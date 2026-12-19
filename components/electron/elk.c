@@ -9,8 +9,10 @@
  * CPU access to RAM then waits for the fetch's end.
  * (docs/electron-hardware.md has the sources.)
  */
+#include <stdio.h>
 #include <string.h>
 #include "elk_internal.h"
+#include "emudbg.h"
 
 elk_t elk;
 
@@ -193,6 +195,64 @@ static void bus_write(void *ctx, uint16_t a, uint8_t v)
     /* ROM: nothing */
 }
 
+/* ---- The debugger (emudbg.h) ---- */
+
+/* m6502_peek() in the pages without a pointer: the RAM that the mode
+ * reaches through the callbacks (modes 0-3, the screen), without their
+ * waits; the keyboard and the I/O pages $FF
+ */
+static uint8_t peek_unmapped(const m6502_t *c, uint16_t a)
+{
+    (void)c;
+    return a < 0x8000 ? elk.ram[a] : 0xFF;
+}
+
+/* RAM, and the DFS's sideways RAM when it's paged in; ROM and I/O stay */
+static void dbg_poke(void *ctx, uint32_t addr, uint8_t v)
+{
+    (void)ctx;
+    uint16_t a = (uint16_t)addr;
+    if (a < 0x8000) {
+        if (a >= elk.screen_base && elk.ram[a] != v) {
+            elk.screen_touched = 2;
+        }
+        elk.ram[a] = v;
+    } else if (elk.cpu.wr[a >> 8]) {
+        elk.cpu.wr[a >> 8][a & 0xFF] = v;
+    }
+}
+
+static emudbg_cpu_t s_dbg_cpus[] = {
+    { .name = "6502", .arch = &emudbg_arch_6502, .core = &elk.cpu, .poke = dbg_poke },
+};
+
+static void dbg_where(char *buf, size_t len)
+{
+    snprintf(buf, len, "frame %lu, line %d", (unsigned long)elk.frames, elk.line);
+}
+
+static void dbg_screen(int *width, int *height)
+{
+    *width = ELK_SCREEN_WIDTH;
+    *height = ELK_SCREEN_HEIGHT;
+}
+
+static void dbg_type(const char *text)
+{
+    (void)elk_type(text);
+}
+
+static emudbg_machine_t s_dbg = {
+    .name = "Acorn Electron",
+    .cpus = s_dbg_cpus,
+    .cpu_count = 1,
+    .where = dbg_where,
+    .reset = elk_reset,
+    .screen = dbg_screen,
+    .render_line = elk_render_line_rgb565,
+    .type = dbg_type,
+};
+
 /* ---- Set up and reset ---- */
 
 bool elk_init(const elk_config_t *config)
@@ -220,9 +280,11 @@ bool elk_init(const elk_config_t *config)
     }
     const m6502_bus_t bus = { bus_read, bus_write, NULL, NULL };
     m6502_init(&elk.cpu, &bus);
+    elk.cpu.peek = peek_unmapped;
     elk.cpu.decimal = true;
     elk.cpu.stop_pc = 0x10000;
     elk_reset();
+    emudbg_set_machine(&s_dbg);
     return true;
 }
 
