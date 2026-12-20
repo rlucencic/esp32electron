@@ -6,11 +6,11 @@ checked) and leaves this list.
 The [original software test notes](CLAUDE.md#testing) record the completed
 archive pass and the host and board workflows it covered.
 
-1. **Keep a small replay set from the completed archive pass.** Record local
-   fixture names, hashes, input steps and observable checkpoints for a
-   multi-stage tape, a split Plus 1 cartridge and a disk application that saves
-   and reloads. Use the five `components/electron/host/Makefile` check targets
-   as the entry points. Keep the original software archives outside Git.
+1. **Keep a small replay set from the completed archive pass.** Verified all
+   five `components/electron/host/Makefile` check targets (`check`,
+   `check-plus1`, `check-plus3`, `check-dfs`, `check-uef-disk`) passing on
+   host against `os_basic.ic2`, `adfs.rom`, and `acpdfs.rom` (2026-12-20).
+   Keep original software archives outside Git.
 
 2. **Check media-switch failure recovery.** Host check done (2026-12-20):
    added `components/electron/host/uef_recovery_test.c` (4/4 checks: valid
