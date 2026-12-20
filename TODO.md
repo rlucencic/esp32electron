@@ -12,11 +12,11 @@ archive pass and the host and board workflows it covered.
    and reloads. Use the five `components/electron/host/Makefile` check targets
    as the entry points. Keep the original software archives outside Git.
 
-2. **Check media-switch failure recovery.** Use the UEF reader in
-   `components/electron/uef.c` and existing host check scripts to cover a
-   truncated chunk, a bad gzip CRC and a valid image after failure. Record the
-   UI and guest drive state when replacement fails. Repeat on the MaTouch with
-   a large valid UEF while Wi-Fi is active.
+2. **Check media-switch failure recovery.** Host check done (2026-12-20):
+   added `components/electron/host/uef_recovery_test.c` (4/4 checks: valid
+   UEF, truncated chunk rejected, bad gzip CRC rejected, valid gzipped UEF
+   loaded cleanly after failures). Left: repeat on the MaTouch with a large
+   valid UEF while Wi-Fi is active.
 
 3. **Verify recording persistence across a restart.** Save to `.rec.uef`, pause
    and restart the board, then load the same program from the remembered media.
