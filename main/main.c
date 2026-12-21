@@ -70,7 +70,11 @@ static bool media_insert(int drive, const char *path)
         return false;
     }
     if (drive >= DRIVE_SK1) {
-        return elk_cart_insert(drive - DRIVE_SK1, path);
+        if (!elk_cart_insert(drive - DRIVE_SK1, path)) {
+            emu_set_message("Not a Plus 1 cartridge ROM: 8, 16 or 32 KB, or a [lorom]/[uprom] pair of 16 KB.");
+            return false;
+        }
+        return true;
     }
     if (drive != DRIVE_TAPE) {
         return elk_disk_insert(drive - DRIVE_0, path);
