@@ -299,14 +299,20 @@ static void track_command(uint64_t at)
  */
 static bool write_track(drive_t *drive)
 {
+    if (!drive || drive->protect) {
+        return false;
+    }
     unsigned sectors = 0;
     int sector = -1;
+    bool fm = single_density();
     for (unsigned i = 1; i < fdc.pos; i++) {
-        if (fdc.buffer[i - 1] != (single_density() ? 0 : 0xF5)) {
+        uint8_t prev = fdc.buffer[i - 1];
+        if (fm ? (prev != 0x00 && prev != 0xFF) : (prev != 0xF5)) {
             continue;
         }
         if (fdc.buffer[i] == 0xFE && i + 4 < fdc.pos) {
-            sector = fdc.buffer[i + 4] == 1 ? fdc.buffer[i + 3] : -1;
+            sector = fdc.buffer[i + 4] == 1 && fdc.buffer[i + 3] < drive->sectors_per_track
+                     ? fdc.buffer[i + 3] : -1;
             i += 4;
         } else if ((fdc.buffer[i] == 0xFB || fdc.buffer[i] == 0xF8) &&
                    sector >= 0 && i + SECTOR_SIZE < fdc.pos) {
@@ -619,7 +625,16 @@ static size_t disk_capacity(FILE *file, const char *path, size_t length)
     size_t first = read_dfs_capacity(file, length, 0);
     size_t second = dsd ? read_dfs_capacity(file, length, DFS_TRACK_SIZE) : 0;
     size_t surface = first > second ? first : second;
-    return surface ? surface * (dsd ? 2 : 1) : length;
+    if (surface) {
+        return surface * (dsd ? 2 : 1);
+    }
+    /* Trimmed .ssd/.dsd with missing or custom catalogue: round up to 40 or 80 tracks */
+    if (length > 0) {
+        size_t s40 = ELK_DFS_40 * (dsd ? 2 : 1);
+        size_t s80 = ELK_DFS_80 * (dsd ? 2 : 1);
+        return length <= s40 ? s40 : s80;
+    }
+    return length;
 }
 
 /* Implicit UEF sides are in logical sector order. Older UEFs leave the
