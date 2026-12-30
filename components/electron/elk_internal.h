@@ -85,6 +85,13 @@ typedef struct {
     /* The keyboard: a bit per row (0-3), per column (0-13): 1 pressed */
     volatile uint8_t matrix[14];
     bool break_down;
+
+    /* Plus 1 ADC0844 analogue joysticks ($FC70/$FC72): channels 0-3
+     * (J1 X, J1 Y, J2 X, J2 Y), fire bits 0-1 (1 = pressed)
+     */
+    volatile uint8_t adc_val[4];
+    volatile uint8_t joy_fire;
+    uint8_t adc_ch;
 } elk_t;
 
 const uint8_t *elk_cart_bank(unsigned page);

@@ -155,8 +155,16 @@ static uint8_t bus_read(void *ctx, uint16_t a)
     }
     if (a >= 0xFC00 && a < 0xFE00) {
         wait_io(c);
-        if (elk.cfg.plus1 && a == 0xFC72) {
-            return 0x3F;               /* ADC ready, fire buttons released, printer idle */
+        if (elk.cfg.plus1) {
+            if (a == 0xFC70) {
+                return elk.adc_val[elk.adc_ch & 3];
+            }
+            if (a == 0xFC72) {
+                /* bit 7 printer idle (0), bit 6 ADC ready (0),
+                 * bits 5-4 fire buttons 2 & 1 (active low), bits 3-0 high
+                 */
+                return (uint8_t)(0x3F & ~((elk.joy_fire & 3) << 4));
+            }
         }
         return has_fdc() && (a & 0xFFF0) == 0xFCC0 ? elk_plus3_read(a) : 0xFF;
     }
@@ -188,9 +196,15 @@ static void bus_write(void *ctx, uint16_t a, uint8_t v)
     }
     if (a >= 0xFC00 && a < 0xFE00) {
         wait_io(c);
-        if (elk.cfg.plus1 && a == 0xFC71 && elk.cfg.printer) {
-            elk.cfg.printer(v);
-            return;
+        if (elk.cfg.plus1) {
+            if (a == 0xFC70) {
+                elk.adc_ch = v & 3;
+                return;
+            }
+            if (a == 0xFC71 && elk.cfg.printer) {
+                elk.cfg.printer(v);
+                return;
+            }
         }
         if (has_fdc() && (a & 0xFFF0) == 0xFCC0) {
             elk_plus3_write(a, v);
@@ -278,6 +292,11 @@ bool elk_init(const elk_config_t *config)
     elk.basic = config->os_basic;
     elk.mos = config->os_basic + 0x4000;
     elk.adfs = config->adfs;
+    for (int i = 0; i < 4; i++) {
+        elk.adc_val[i] = 0x80;
+    }
+    elk.joy_fire = 0;
+    elk.adc_ch = 0;
     memset(s_ff_page, 0xFF, sizeof(s_ff_page));
     if (!elk_video_init() || (has_fdc() && !elk_plus3_init())) {
         return false;
@@ -315,6 +334,21 @@ bool elk_halted(void)
 void elk_break(bool down)
 {
     elk.break_down = down;
+}
+
+void elk_joystick(int port, uint8_t x, uint8_t y, bool fire)
+{
+    if (port < 0 || port > 1) {
+        return;
+    }
+    elk.adc_val[port * 2] = x;
+    elk.adc_val[port * 2 + 1] = y;
+    uint8_t bit = (uint8_t)(1u << port);
+    if (fire) {
+        __atomic_or_fetch(&elk.joy_fire, bit, __ATOMIC_RELAXED);
+    } else {
+        __atomic_and_fetch(&elk.joy_fire, (uint8_t)~bit, __ATOMIC_RELAXED);
+    }
 }
 
 /* ---- The field ---- */

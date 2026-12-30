@@ -90,6 +90,11 @@ void elk_break(bool down);              /* the BREAK key: the 6502's reset */
 bool elk_type(const char *text);
 bool elk_typing(void);                  /* a key of typed text still to come */
 
+/* ---- Plus 1 analogue joysticks: port 0 or 1; x and y 0 (right/down) to
+ * 255 (left/up), 128 centre; fire button (true = pressed). Safe from any task.
+ */
+void elk_joystick(int port, uint8_t x, uint8_t y, bool fire);
+
 /* ---- Sound ---- */
 void elk_audio_enable(bool on);
 int elk_audio_render(int16_t *dst, int frames);
