@@ -188,6 +188,10 @@ static void bus_write(void *ctx, uint16_t a, uint8_t v)
     }
     if (a >= 0xFC00 && a < 0xFE00) {
         wait_io(c);
+        if (elk.cfg.plus1 && a == 0xFC71 && elk.cfg.printer) {
+            elk.cfg.printer(v);
+            return;
+        }
         if (has_fdc() && (a & 0xFFF0) == 0xFCC0) {
             elk_plus3_write(a, v);
         }

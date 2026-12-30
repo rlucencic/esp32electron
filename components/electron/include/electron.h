@@ -37,6 +37,7 @@ typedef struct {
     const uint8_t *adfs;
     const uint8_t *plus1;       /* optional Expansion 1.00, ELK_PLUS1_ROM_SIZE bytes */
     const uint8_t *dfs;         /* ACP 1770 DFS in SK1, ELK_PAGED_ROM_SIZE bytes */
+    void (*printer)(uint8_t byte);  /* optional Plus 1 printer ($FC71) output */
 } elk_config_t;
 
 bool elk_init(const elk_config_t *config);
