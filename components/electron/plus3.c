@@ -31,7 +31,7 @@ enum {
 
 typedef struct {
     uint8_t *image;
-    char path[192];
+    char path[ELK_PATH_MAX];
     size_t size, file_size;
     size_t dirty_begin, dirty_end;
     int tracks, sides, head, sectors_per_track;

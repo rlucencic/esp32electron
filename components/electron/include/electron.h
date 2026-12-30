@@ -16,6 +16,11 @@
 #define ELK_RAM_SIZE            (32 * 1024)
 #define ELK_PLUS1_ROM_SIZE      (4 * 1024)
 #define ELK_CART_SLOTS          2
+#ifdef ESP_PLATFORM
+#define ELK_PATH_MAX            192
+#else
+#define ELK_PATH_MAX            1024
+#endif
 
 /* The picture: 640 x 256 (modes with fewer pixels drawn wider) */
 #define ELK_SCREEN_WIDTH        640

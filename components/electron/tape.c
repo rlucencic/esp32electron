@@ -15,7 +15,7 @@ enum { SILENCE = -1, END_OF_TAPE = -2 };
 typedef struct {
     uint8_t *image;
     size_t size, capacity, persisted, offset;
-    char path[192];
+    char path[ELK_PATH_MAX];
     const uint8_t *chunk;
     uint32_t length, index;
     unsigned id, baud;

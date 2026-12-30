@@ -6,7 +6,7 @@
 typedef struct {
     uint8_t *rom;
     size_t size;
-    char path[192];
+    char path[ELK_PATH_MAX];
 } cartridge_t;
 
 static cartridge_t cartridges[ELK_CART_SLOTS];
